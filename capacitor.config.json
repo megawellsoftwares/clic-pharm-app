@@ -1,0 +1,55 @@
+{
+  "appId": "dz.clicpharm.app",
+  "appName": "Clic Pharm",
+  "webDir": "www",
+  "backgroundColor": "#00BBB4",
+  "server": {
+    "url": "https://clic-pharm.dz/shop/",
+    "cleartext": false,
+    "allowNavigation": [
+      "clic-pharm.dz",
+      "www.clic-pharm.dz",
+      "*.stripe.com"
+    ]
+  },
+  "plugins": {
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": true,
+        "twitter": false
+      }
+    },
+    "SplashScreen": {
+      "launchShowDuration": 1800,
+      "launchAutoHide": true,
+      "backgroundColor": "#00BBB4",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP",
+      "splashFullScreen": false,
+      "splashImmersive": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#00BBB4",
+      "overlaysWebView": false
+    },
+    "Keyboard": {
+      "resize": "body",
+      "resizeOnFullScreen": true
+    }
+  },
+  "android": {
+    "backgroundColor": "#00BBB4",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "backgroundColor": "#00BBB4",
+    "contentInset": "automatic",
+    "preferredContentMode": "mobile",
+    "scheme": "Clic Pharm",
+    "limitsNavigationsToAppBoundDomains": true
+  }
+}

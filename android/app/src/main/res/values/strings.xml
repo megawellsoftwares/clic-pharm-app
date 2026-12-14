@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Clic Pharm</string>
+    <string name="title_activity_main">Clic Pharm</string>
+    <string name="package_name">dz.clicpharm.app</string>
+    <string name="custom_url_scheme">dz.clicpharm.app</string>
+</resources>

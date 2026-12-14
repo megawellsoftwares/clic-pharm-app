@@ -1,0 +1,17 @@
+node_modules/
+resources/icon.png
+resources/splash.png
+resources/icon-foreground.png
+icons/
+*.keystore
+*.jks
+key.properties
+keystore.properties
+android/local.properties
+android/.gradle/
+play-assets/
+.DS_Store
+android/app/build/
+android/.gradle/
+ios/App/Pods/
+ios/App/build/

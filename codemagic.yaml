@@ -1,0 +1,65 @@
+# Clic Pharm iOS — Codemagic. Start the build from the Codemagic UI.
+# Reuses the Apple team integration already named "bontime"
+# (App Store Connect API key + CERTIFICATE_PRIVATE_KEY). Do not commit those.
+
+workflows:
+  ios-app-store:
+    name: iOS App Store
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: bontime
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+      groups:
+        - bontime
+      vars:
+        BUNDLE_ID: dz.clicpharm.app
+        XCODE_WORKSPACE: ios/App/App.xcworkspace
+        XCODE_SCHEME: App
+    triggering:
+      events: []
+    scripts:
+      - name: Initialize keychain
+        script: keychain initialize
+      - name: Fetch iOS signing files
+        script: |
+          set -e
+          if [ ${#CERTIFICATE_PRIVATE_KEY} -lt 100 ]; then
+            echo "CERTIFICATE_PRIVATE_KEY is missing from the Codemagic group bontime."
+            exit 1
+          fi
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY
+      - name: Add certificates
+        script: keychain add-certificates
+      - name: Install npm dependencies
+        script: npm ci
+      - name: Sync Capacitor iOS
+        script: npx cap sync ios
+      - name: Install CocoaPods
+        script: |
+          cd ios/App
+          pod install
+      - name: Apply signing profiles
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          set -e
+          IOS_BUILD_NUMBER=$((2000 + ${PROJECT_BUILD_NUMBER:-1}))
+          echo "CFBundleShortVersionString=1.0.5 CFBundleVersion=$IOS_BUILD_NUMBER"
+          xcode-project build-ipa \
+            --workspace "$CM_BUILD_DIR/$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME" \
+            --build-number="$IOS_BUILD_NUMBER"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

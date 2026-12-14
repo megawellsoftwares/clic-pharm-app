@@ -1,0 +1,51 @@
+Clic Pharm — application Play Store / App Store
+===============================================
+
+L’application native (clic-pharm-app) ouvre https://clic-pharm.dz dans une
+coque Android / iOS. Compte, commandes, catalogue et Google / Apple
+sont les mêmes que sur le site.
+
+Identifiants
+------------
+Android / iOS : dz.clicpharm.app
+Apple Team ID : 86WRQ37LWQ
+URL : https://clic-pharm.dz
+
+Préparer un build
+-----------------
+1. cd clic-pharm-app
+2. npm install
+3. npm run assets
+4. npx cap add android
+5. npx cap add ios          (sur un Mac, ou depuis ce dossier déjà généré)
+6. npx cap sync
+
+Android (Play Store)
+--------------------
+- Compte MEGATECH Apps : 4928692747410828310
+- App Play : Clic Pharm / 4972986395755442651 (pas B OnTime)
+- Package : dz.clicpharm.app
+- AAB signé : play-assets/clic-pharm-1.0.0.aab
+  (aussi android/app/build/outputs/bundle/release/app-release.aab)
+- Fiche : play-assets/listing.txt, play-icon-512.png, feature-graphic-1024x500.png
+  phone-home.png, phone-shop.png, phone-login.png, phone-product.png
+- Keystore hors git : Temp/clic-migrate/clic-release.jks
+- Après le premier AAB, coller l’empreinte SHA-256 Play App Signing dans
+  public/.well-known/assetlinks.json puis redéployer le site.
+
+iOS (App Store)
+---------------
+- Xcode sur Mac : ouvrir clic-pharm-app/ios/App/App.xcworkspace
+- Signing : équipe Yacine HADJ MAHAMMED (86WRQ37LWQ)
+- Bundle ID : dz.clicpharm.app (déjà créé, Sign in with Apple activé)
+- Associated Domains : applinks:clic-pharm.dz
+- Archive > Distribute App > App Store Connect
+
+Liens universels (site + appli)
+-------------------------------
+https://clic-pharm.dz/.well-known/apple-app-site-association
+https://clic-pharm.dz/.well-known/assetlinks.json
+
+Un client peut se connecter sur le site ou dans l’appli avec le même
+compte (email, Google ou Apple). Les commandes restent sur le serveur.
+Le panier reste local à l’appareil jusqu’au paiement.
