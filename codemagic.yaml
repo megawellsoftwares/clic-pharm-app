@@ -15,6 +15,9 @@ workflows:
       cocoapods: default
       groups:
         - bontime
+      ios_signing:
+        certificates:
+          - clicpharm_distribution
       vars:
         BUNDLE_ID: dz.clicpharm.app
         XCODE_WORKSPACE: ios/App/App.xcworkspace
@@ -27,14 +30,96 @@ workflows:
       - name: Fetch iOS signing files
         script: |
           set -e
-          if [ ${#CERTIFICATE_PRIVATE_KEY} -lt 100 ]; then
-            echo "CERTIFICATE_PRIVATE_KEY is missing from the Codemagic group bontime."
-            exit 1
-          fi
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE \
-            --create \
-            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY
+          # Apple already has the maximum of 3 distribution certificates.
+          # clicpharm_distribution is the one Codemagic generated and stores.
+          # Build the App Store profile for this bundle id against that certificate.
+          python3 << 'PY'
+          import base64, json, os, subprocess, time, urllib.request
+          from pathlib import Path
+
+          def b64url(raw: bytes) -> str:
+              return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+          def der_to_raw(sig: bytes) -> bytes:
+              if sig[0] != 0x30:
+                  raise SystemExit("unexpected signature")
+              pos = 2
+              if sig[1] & 0x80:
+                  pos = 2 + (sig[1] & 0x7F)
+              if sig[pos] != 0x02:
+                  raise SystemExit("unexpected r")
+              rlen = sig[pos + 1]
+              r = sig[pos + 2:pos + 2 + rlen]
+              pos = pos + 2 + rlen
+              if sig[pos] != 0x02:
+                  raise SystemExit("unexpected s")
+              slen = sig[pos + 1]
+              s = sig[pos + 2:pos + 2 + slen]
+              r = r[-32:].rjust(32, b"\x00")
+              s = s[-32:].rjust(32, b"\x00")
+              return r + s
+
+          key_path = Path("/tmp/asc-auth-key.p8")
+          key_path.write_text(os.environ["APP_STORE_CONNECT_PRIVATE_KEY"])
+          os.chmod(key_path, 0o600)
+          now = int(time.time())
+          header = b64url(json.dumps({"alg": "ES256", "kid": os.environ["APP_STORE_CONNECT_KEY_IDENTIFIER"], "typ": "JWT"}, separators=(",", ":")).encode())
+          payload = b64url(json.dumps({"iss": os.environ["APP_STORE_CONNECT_ISSUER_ID"], "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"}, separators=(",", ":")).encode())
+          signing_input = f"{header}.{payload}".encode()
+          der = subprocess.check_output(["openssl", "dgst", "-sha256", "-sign", str(key_path)], input=signing_input)
+          token = f"{header}.{payload}.{b64url(der_to_raw(der))}"
+          key_path.unlink(missing_ok=True)
+
+          def api(method, path, body=None):
+              req = urllib.request.Request(
+                  "https://api.appstoreconnect.apple.com" + path,
+                  data=None if body is None else json.dumps(body).encode(),
+                  method=method,
+                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+              )
+              with urllib.request.urlopen(req, timeout=60) as res:
+                  return json.load(res)
+
+          bundle = os.environ["BUNDLE_ID"]
+          bundles = api("GET", f"/v1/bundleIds?filter[identifier]={bundle}&limit=5")
+          if not bundles.get("data"):
+              raise SystemExit(f"Bundle id {bundle} is not registered in Apple Developer")
+          bundle_rid = bundles["data"][0]["id"]
+          certs = api("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=10")
+          if not certs.get("data"):
+              raise SystemExit("No Apple Distribution certificate")
+          cert = max(certs["data"], key=lambda item: item["attributes"].get("expirationDate") or "")
+          print("Using distribution certificate", cert["attributes"].get("expirationDate"), cert["attributes"].get("displayName"))
+          existing = api("GET", "/v1/profiles?filter[name]=Clic%20Pharm%20App%20Store&limit=5")
+          profile = next((item for item in existing.get("data", []) if item["attributes"].get("name") == "Clic Pharm App Store" and item["attributes"].get("profileState") == "ACTIVE"), None)
+          if profile is None:
+              created = api("POST", "/v1/profiles", {
+                  "data": {
+                      "type": "profiles",
+                      "attributes": {"name": "Clic Pharm App Store", "profileType": "IOS_APP_STORE"},
+                      "relationships": {
+                          "bundleId": {"data": {"type": "bundleIds", "id": bundle_rid}},
+                          "certificates": {"data": [{"type": "certificates", "id": cert["id"]}]},
+                      },
+                  }
+              })
+              profile = created["data"]
+              print("Created App Store profile", profile["id"])
+          else:
+              full = api("GET", f"/v1/profiles/{profile['id']}")
+              profile = full["data"]
+              print("Reusing App Store profile", profile["id"])
+          content = base64.b64decode(profile["attributes"]["profileContent"])
+          dest_dir = Path.home() / "Library/MobileDevice/Provisioning Profiles"
+          dest_dir.mkdir(parents=True, exist_ok=True)
+          decoded = Path("/tmp/clic-profile.plist")
+          decoded.write_bytes(subprocess.check_output(["security", "cms", "-D", "-i", "/dev/stdin"], input=content))
+          uuid = subprocess.check_output(["plutil", "-extract", "UUID", "raw", str(decoded)], text=True).strip()
+          out = dest_dir / f"{uuid}.mobileprovision"
+          out.write_bytes(content)
+          decoded.unlink(missing_ok=True)
+          print("Saved profile", out.name)
+          PY
       - name: Add certificates
         script: keychain add-certificates
       - name: Install npm dependencies
