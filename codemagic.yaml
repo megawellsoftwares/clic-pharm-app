@@ -15,9 +15,6 @@ workflows:
       cocoapods: default
       groups:
         - bontime
-      ios_signing:
-        certificates:
-          - clicpharm_distribution
       vars:
         BUNDLE_ID: dz.clicpharm.app
         XCODE_WORKSPACE: ios/App/App.xcworkspace
@@ -120,6 +117,7 @@ workflows:
           decoded.unlink(missing_ok=True)
           print("Saved profile", out.name)
           PY
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE
       - name: Add certificates
         script: keychain add-certificates
       - name: Install npm dependencies
