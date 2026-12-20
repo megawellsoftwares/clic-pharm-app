@@ -42,10 +42,10 @@ workflows:
           set -e
           IOS_BUILD_NUMBER=$((2000 + ${PROJECT_BUILD_NUMBER:-1}))
           echo "CFBundleShortVersionString=1.0.5 CFBundleVersion=$IOS_BUILD_NUMBER"
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*/CURRENT_PROJECT_VERSION = $IOS_BUILD_NUMBER/" ios/App/App.xcodeproj/project.pbxproj
           xcode-project build-ipa \
             --workspace "$CM_BUILD_DIR/$XCODE_WORKSPACE" \
-            --scheme "$XCODE_SCHEME" \
-            --build-number="$IOS_BUILD_NUMBER"
+            --scheme "$XCODE_SCHEME"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
