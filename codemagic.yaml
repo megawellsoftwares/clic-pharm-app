@@ -43,9 +43,20 @@ workflows:
           IOS_BUILD_NUMBER=$((2000 + ${PROJECT_BUILD_NUMBER:-1}))
           echo "CFBundleShortVersionString=1.0.5 CFBundleVersion=$IOS_BUILD_NUMBER"
           sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*/CURRENT_PROJECT_VERSION = $IOS_BUILD_NUMBER/" ios/App/App.xcodeproj/project.pbxproj
-          xcode-project build-ipa \
+          grep CURRENT_PROJECT_VERSION ios/App/App.xcodeproj/project.pbxproj
+          if ! xcode-project build-ipa \
             --workspace "$CM_BUILD_DIR/$XCODE_WORKSPACE" \
-            --scheme "$XCODE_SCHEME"
+            --scheme "$XCODE_SCHEME"; then
+            echo "===== xcodebuild failure ====="
+            ls -la /tmp/xcodebuild_logs || true
+            for f in /tmp/xcodebuild_logs/*; do
+              echo "===== $f ====="
+              grep -E "error:|Provisioning|entitlement|ARCHIVE FAILED|fatal error|Code Sign" "$f" | tail -n 100 || true
+              echo "----- tail -----"
+              tail -n 80 "$f"
+            done
+            exit 1
+          fi
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
