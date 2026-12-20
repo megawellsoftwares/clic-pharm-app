@@ -35,6 +35,8 @@ workflows:
         script: |
           cd ios/App
           pod install
+          # Xcode 27 rejects deployment targets below iOS 15.
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 14.0/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' App.xcodeproj/project.pbxproj Pods/Pods.xcodeproj/project.pbxproj
       - name: Apply signing profiles
         script: xcode-project use-profiles
       - name: Build IPA
