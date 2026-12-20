@@ -49,6 +49,8 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Clic Pharm utilise la caméra pour scanner un code-barres ou un QR de produit.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Clic Pharm utilise vos photos pour joindre une image de produit ou un justificatif à votre commande.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Clic Pharm peut verrouiller l’application avec Face ID après une connexion réussie. Le mot de passe n’est pas stocké.</string>
 	<key>CFBundleURLTypes</key>
